@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>네이버 뉴스 리더</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b65;
+    --text-muted: #a0a09a;
+    --accent-econ: #1a4a8a;
+    --accent-econ-bg: #eef3fb;
+    --accent-world: #1a6b45;
+    --accent-world-bg: #eaf5ef;
+    --naver-green: #03C75A;
+    --rule: 1px solid var(--border);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  /* ── Masthead ───────────────────────────────── */
+  .masthead {
+    background: var(--surface);
+    border-bottom: var(--rule);
+    padding: 0 2rem;
+  }
+
+  .masthead-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .brand-n {
+    width: 30px; height: 30px;
+    background: var(--naver-green);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-family: 'Noto Serif KR', serif;
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .brand-name {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+  }
+
+  .masthead-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .update-time {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .btn-refresh {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-refresh:hover { border-color: #aaa; color: var(--text-primary); }
+  .btn-refresh svg { width: 13px; height: 13px; }
+  .btn-refresh.loading svg { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Nav tabs ───────────────────────────────── */
+  .nav-bar {
+    background: var(--surface);
+    border-bottom: var(--rule);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .nav-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    gap: 0;
+  }
+
+  .nav-tab {
+    padding: 13px 20px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-bottom: -1px;
+  }
+  .nav-tab:hover { color: var(--text-primary); }
+  .nav-tab.active { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 500; }
+
+  /* ── Layout ─────────────────────────────────── */
+  .layout {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 2rem;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (max-width: 680px) {
+    .layout { grid-template-columns: 1fr; padding: 1rem; }
+    .sidebar { display: none; }
+  }
+
+  /* ── Section header ─────────────────────────── */
+  .section-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--text-primary);
+  }
+  .section-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .section-count {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ── News list ──────────────────────────────── */
+  .news-list { background: var(--surface); border: var(--rule); border-radius: 4px; overflow: hidden; }
+
+  .news-item {
+    display: flex;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: var(--rule);
+    cursor: pointer;
+    transition: background 0.12s;
+    text-decoration: none;
+    color: inherit;
+  }
+  .news-item:last-child { border-bottom: none; }
+  .news-item:hover { background: #fafaf8; }
+
+  .news-rank {
+    font-size: 18px;
+    font-family: 'Noto Serif KR', serif;
+    font-weight: 600;
+    color: var(--border);
+    min-width: 24px;
+    line-height: 1.3;
+  }
+  .news-item:nth-child(1) .news-rank { color: var(--text-primary); }
+  .news-item:nth-child(2) .news-rank { color: #555; }
+  .news-item:nth-child(3) .news-rank { color: #888; }
+
+  .news-body { flex: 1; min-width: 0; }
+
+  .news-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.55;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .news-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .tag {
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .tag-econ { background: var(--accent-econ-bg); color: var(--accent-econ); }
+  .tag-world { background: var(--accent-world-bg); color: var(--accent-world); }
+
+  /* ── Sidebar ────────────────────────────────── */
+  .sidebar { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .sidebar-card {
+    background: var(--surface);
+    border: var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .sidebar-head {
+    padding: 12px 16px;
+    border-bottom: 2px solid var(--text-primary);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .sidebar-item {
+    display: flex;
+    gap: 10px;
+    padding: 11px 16px;
+    border-bottom: var(--rule);
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.12s;
+    align-items: flex-start;
+  }
+  .sidebar-item:last-child { border-bottom: none; }
+  .sidebar-item:hover { background: #fafaf8; }
+
+  .sidebar-num {
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 16px;
+    font-family: 'Noto Serif KR', serif;
+    margin-top: 1px;
+  }
+
+  .sidebar-title {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ── States ─────────────────────────────────── */
+  .skeleton { animation: shimmer 1.5s infinite; }
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  .skeleton-item {
+    padding: 16px 20px;
+    border-bottom: var(--rule);
+    display: flex;
+    gap: 14px;
+  }
+  .sk-rank { width: 20px; height: 20px; background: var(--border); border-radius: 2px; }
+  .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .sk-line { height: 13px; background: var(--border); border-radius: 2px; }
+
+  .empty-state {
+    padding: 3rem 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="/">
+      <div class="brand-n">N</div>
+      <span class="brand-name">뉴스 리더</span>
+    </a>
+    <div class="masthead-right">
+      <span class="update-time" id="updateTime"></span>
+      <button class="btn-refresh" id="refreshBtn" onclick="loadNews()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.8 0 3.4.86 4.4 2.2"/>
+          <path d="M10.5 2l2.5 3-3 .5"/>
+        </svg>
+        새로고침
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-tab active" data-tab="all" onclick="switchTab('all')">전체</button>
+    <button class="nav-tab" data-tab="economy" onclick="switchTab('economy')">경제</button>
+    <button class="nav-tab" data-tab="world" onclick="switchTab('world')">세계</button>
+  </div>
+</div>
+
+<div class="layout">
+  <main>
+    <div class="section-header">
+      <span class="section-title" id="sectionTitle">인기 뉴스</span>
+      <span class="section-count" id="sectionCount"></span>
+    </div>
+    <div class="news-list" id="mainList">
+      <!-- skeleton -->
+      ${[...Array(6)].map(() => `
+        <div class="skeleton-item skeleton">
+          <div class="sk-rank"></div>
+          <div class="sk-lines">
+            <div class="sk-line" style="width:90%"></div>
+            <div class="sk-line" style="width:55%"></div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-head">경제 TOP 5</div>
+      <div id="sideEcon"></div>
+    </div>
+    <div class="sidebar-card">
+      <div class="sidebar-head">세계 TOP 5</div>
+      <div id="sideWorld"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  let allItems = [];
+  let currentTab = 'all';
+
+  function timeAgo(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d)) return '';
+    const diff = Math.floor((Date.now() - d) / 60000);
+    if (diff < 1) return '방금 전';
+    if (diff < 60) return diff + '분 전';
+    if (diff < 1440) return Math.floor(diff / 60) + '시간 전';
+    return Math.floor(diff / 1440) + '일 전';
+  }
+
+  function tagHtml(category) {
+    if (category === 'economy') return '<span class="tag tag-econ">경제</span>';
+    if (category === 'world')   return '<span class="tag tag-world">세계</span>';
+    return '';
+  }
+
+  function renderMain(items) {
+    const list = document.getElementById('mainList');
+    if (!items.length) {
+      list.innerHTML = '<div class="empty-state">뉴스를 불러올 수 없습니다.<br>서버가 실행 중인지 확인해주세요.</div>';
+      return;
+    }
+    list.innerHTML = items.map((item, i) => `
+      <a class="news-item" href="${item.link || '#'}" target="_blank" rel="noopener">
+        <span class="news-rank">${i + 1}</span>
+        <div class="news-body">
+          <div class="news-title">${item.title}</div>
+          <div class="news-meta">
+            ${tagHtml(item.category)}
+            <span>${timeAgo(item.pubDate)}</span>
+          </div>
+        </div>
+      </a>`).join('');
+
+    document.getElementById('sectionCount').textContent = `총 ${items.length}건`;
+  }
+
+  function renderSidebar(econItems, worldItems) {
+    const render = (items, id) => {
+      const el = document.getElementById(id);
+      if (!items.length) { el.innerHTML = '<div style="padding:16px;font-size:12px;color:#aaa;">데이터 없음</div>'; return; }
+      el.innerHTML = items.slice(0, 5).map((item, i) => `
+        <a class="sidebar-item" href="${item.link || '#'}" target="_blank" rel="noopener">
+          <span class="sidebar-num">${i + 1}</span>
+          <span class="sidebar-title">${item.title}</span>
+        </a>`).join('');
+    };
+    render(econItems, 'sideEcon');
+    render(worldItems, 'sideWorld');
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.nav-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.tab === tab);
+    });
+    const titles = { all: '인기 뉴스', economy: '경제 뉴스', world: '세계 뉴스' };
+    document.getElementById('sectionTitle').textContent = titles[tab];
+    const filtered = tab === 'all' ? allItems : allItems.filter(n => n.category === tab);
+    renderMain(filtered);
+  }
+
+  async function loadNews() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('loading');
+
+    try {
+      const res = await fetch('/api/news');
+      const data = await res.json();
+      allItems = data.items || [];
+
+      const econItems = allItems.filter(n => n.category === 'economy');
+      const worldItems = allItems.filter(n => n.category === 'world');
+
+      switchTab(currentTab);
+      renderSidebar(econItems, worldItems);
+
+      const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('updateTime').textContent = now + ' 업데이트';
+    } catch (e) {
+      document.getElementById('mainList').innerHTML =
+        '<div class="empty-state">서버에 연결할 수 없습니다.<br><code>npm start</code>로 서버를 실행해주세요.</div>';
+    }
+
+    btn.classList.remove('loading');
+  }
+
+  loadNews();
+</script>
+</body>
+</html>
